@@ -3,6 +3,12 @@
 Guidance for Claude Code working in any `unabandoned/*` repository. This file is
 org-level; individual repos may add their own `CLAUDE.md` for package-specific notes.
 
+The engineering principles here (keep the whole dependency tree patched, fix forward, the shared
+Renovate preset, conventional commits) are not specific to this org: they apply across every
+repository and fork we maintain. Container images follow
+[home-operations/containers](https://github.com/home-operations/containers); see
+[Container images](#container-images).
+
 ## What this org is
 
 **Our own projects come first. This org is where their abandoned dependencies get parked.**
@@ -75,6 +81,10 @@ near zero.
 `OIDC_ENABLED=true` via the `PAT` once OIDC works. The token-holding job is **hardened against
 the dev tree**: no `npm install` unless the fork must build to pack (`install-for-publish`),
 and every `npm publish` runs with `--ignore-scripts`.
+
+Every publish carries **npm provenance** (`--provenance`), so each version on the registry is
+linked to the exact workflow run and commit that built it. Keep the flag on every publish path,
+including the token fallback; a version without provenance cannot be traced to its build.
 
 ## Secrets (never expose or hardcode)
 
@@ -172,8 +182,35 @@ are capped by the caller. Pass creds with `secrets: inherit`.
 "forkProcessing": "enabled" }` — `forkProcessing` must live in the fork's own root config
 because the fork-skip decision ignores the preset-inherited value.
 
+## Container images
+
+Nothing here ships an image today. When a fork or a tool does, it follows
+[home-operations/containers](https://github.com/home-operations/containers):
+
+- **Rootless**: run as `nobody:nogroup` (65534:65534). No root entrypoint that drops privileges
+  (no `gosu`, `su-exec` or PUID/PGID scripts) and no `s6-overlay`.
+- **One process, logs to stdout**, with `catatonit` as PID 1 so signals reach it.
+- **One config volume at `/config`**, owned by 65534. The image must run with a **read-only root
+  filesystem** given a writable `/tmp`.
+- **Alpine or Ubuntu** bases (Debian slim where the upstream language image is). Pin base images by
+  digest; Renovate keeps the digests current.
+- **Tags**: the upstream application's semver (`1.4.0`, `1.4`, `1`) plus `rolling`. Consumers pin
+  the `sha256` digest, never a tag alone.
+- **Multi-arch** (`linux/amd64`, `linux/arm64`) unless upstream ships no arm64 build; say so where
+  it doesn't.
+- **Supply chain**: attest build provenance and an SBOM on every pushed digest
+  (`actions/attest-build-provenance`, `actions/attest-sbom`) and scan it (grype, failing on fixable
+  criticals). Verify with `gh attestation verify --repo <owner>/<repo> oci://<image>@<digest>`.
+- **Test before publish**: run the built image read-only as 65534 and check it actually serves
+  (a health endpoint, a command's exit code) before the push step.
+- Downloaded upstream binaries are checked against a published or pinned SHA-256 before use.
+- Prefer the official upstream image when it already meets these rules; build our own only when
+  it doesn't (no multi-arch, an init tool, untagged releases) or when we carry a patch.
+
 ## Guardrails
 
+- **Sign off every commit** (`git commit -s`). PR titles are Conventional Commits (see
+  Release model).
 - **Every GitHub PR/comment body ends with the attribution footer:**
 
   ```
