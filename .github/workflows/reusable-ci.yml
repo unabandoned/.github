@@ -79,11 +79,30 @@ jobs:
           path: .unabandoned-ci
           persist-credentials: false
       - name: Validate .unabandoned.yml
+        env:
+          # renovate: datasource=pypi depName=pyyaml
+          PYYAML_VERSION: 6.0.5
         run: |
           if [ ! -f .unabandoned.yml ]; then
             echo "No .unabandoned.yml in this repo - nothing to validate."
             exit 0
           fi
           python3 -m venv .venv
-          .venv/bin/pip install --quiet pyyaml
+          .venv/bin/pip install --quiet "pyyaml==$PYYAML_VERSION"
           .venv/bin/python .unabandoned-ci/scripts/validate_metadata.py .unabandoned.yml
+
+  # One check name that is the same in every fork, whatever its Node matrix, so
+  # branch rules can require it. `if: always()` matters: a skipped job counts as
+  # passing for a required check, so it must run and fail when a need failed.
+  passed:
+    needs: [test, metadata]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI job to have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

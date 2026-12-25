@@ -81,6 +81,10 @@ near zero.
 `OIDC_ENABLED=true` via the `PAT` once OIDC works. The token-holding job is **hardened against
 the dev tree**: no `npm install` unless the fork must build to pack (`install-for-publish`),
 and every `npm publish` runs with `--ignore-scripts`.
+Forks that do build to pack commit a `package-lock.json` and the job installs it with `npm ci`, so
+the tree beside the credentials is a reviewed one; Renovate's lockfile maintenance keeps it current.
+Workflows never install a floating version (`npm@latest`, bare `npx pkg`): pin it with a
+`# renovate:` comment.
 
 Every publish carries **npm provenance** (`--provenance`), so each version on the registry is
 linked to the exact workflow run and commit that built it. Keep the flag on every publish path,

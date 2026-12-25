@@ -28,4 +28,6 @@ jobs:
       - name: Validate Renovate config
         env:
           CONFIG_FILES: ${{ inputs.config-files }}
-        run: npx --yes --package renovate -- renovate-config-validator --strict $CONFIG_FILES
+          # renovate: datasource=npm depName=renovate
+          RENOVATE_VERSION: 45.44.0
+        run: npx --yes --package "renovate@$RENOVATE_VERSION" -- renovate-config-validator --strict $CONFIG_FILES

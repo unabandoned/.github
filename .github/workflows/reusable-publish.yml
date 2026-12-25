@@ -48,13 +48,18 @@ jobs:
         with:
           node-version: 26
           registry-url: https://registry.npmjs.org
-      # OIDC trusted publishing requires npm >= 11.5.1.
-      - run: npm install -g npm@latest
+      # OIDC trusted publishing requires npm >= 11.5.1, which Node 26 already
+      # bundles. Do not install npm@latest here: it would run an unpinned package
+      # beside the publish credentials.
       # Only install the dev tree when the fork needs it to pack. Forks that
       # ship committed source/build output skip this, keeping the dev tree away
       # from the token.
       - if: ${{ inputs.install-for-publish || inputs.build-for-publish }}
-        run: npm install
+        run: |
+          # Forks that build here commit a lockfile, so the tree that runs beside
+          # the publish credentials is the reviewed one. `npm ci` refuses to
+          # drift from it.
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
       # Compiled forks only: produce the files `package.json#files` ships.
       - if: ${{ inputs.build-for-publish }}
