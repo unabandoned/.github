@@ -90,6 +90,13 @@ the tree beside the credentials is a reviewed one; Renovate's lockfile maintenan
 Workflows never install a floating version (`npm@latest`, bare `npx pkg`): pin it with a
 `# renovate:` comment.
 
+**Ship only what the package needs to run**: the builds `package.json` points to, their types,
+and the README and license npm always adds. No tests, examples, docs, changelogs, source maps,
+raw sources of a compiled build, or extra bundles. Every declared dependency is imported by a
+shipped file, and every import is declared. `reusable-ci` enforces the parts a script can judge
+(`scripts/check_package.mjs`). A change to what ships is typed `build:` (or `fix:` for a bug), never
+`chore:`, or it stays on the default branch and never reaches npm.
+
 Every publish carries **npm provenance** (`--provenance`), so each version on the registry is
 linked to the exact workflow run and commit that built it. Keep the flag on every publish path,
 including the token fallback; a version without provenance cannot be traced to its build.

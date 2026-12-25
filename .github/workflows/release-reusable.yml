@@ -14,14 +14,16 @@ name: release-reusable
 #
 # Trigger paths: the reusable-*.yml definitions, plus every non-workflow file a
 # reusable workflow checks out and runs at its pinned version. Today that is
-# scripts/validate_metadata.py (bundled by reusable-ci). Add new bundled files
-# here when a reusable workflow starts depending on them.
+# scripts/validate_metadata.py and scripts/check_package.mjs (bundled by
+# reusable-ci). Add new bundled files here when a reusable workflow starts
+# depending on them.
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/reusable-*.yml'
       - 'scripts/validate_metadata.py'
+      - 'scripts/check_package.mjs'
   workflow_dispatch:
     inputs:
       bump:

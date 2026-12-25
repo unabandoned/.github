@@ -50,6 +50,20 @@ jobs:
       - if: ${{ inputs.has-build }}
         run: npm run build
       - run: npm test
+      # What would be published: no tests, source maps or changelogs in the
+      # tarball, and a dependency list that matches what the shipped code
+      # imports. After the build and the tests, so compiled forks have their
+      # output. The checker is fetched after them too, to keep it out of the
+      # way of test globs, and is pinned like the metadata validator below.
+      - name: Fetch the package checker
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: unabandoned/.github
+          ref: ${{ github.job_workflow_sha }}
+          path: .unabandoned-ci
+          persist-credentials: false
+      - name: Check what the package ships
+        run: node .unabandoned-ci/scripts/check_package.mjs
 
   # Validate the fork's `.unabandoned.yml` (dashboard metadata) against the
   # shared schema, so a fork can't merge broken metadata or silently drift out
