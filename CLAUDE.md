@@ -58,7 +58,11 @@ near zero.
 - **Publish monthly** — `release-cut` squash-merges the pending release-please PR (labelled
   `autorelease: pending`) on the 1st of each month (`cron: '0 6 1 * *'`) or on manual dispatch.
 - **CVE = immediate** — `release-security` fast-tracks: a merged PR labelled `security`
-  refreshes and merges the release PR right away.
+  refreshes the release PR, which merges as soon as its checks pass.
+- **Nothing merges on red or unfinished checks, releases included.** A ruleset in every fork
+  requires `ci / passed` (from `reusable-ci`, the same name whatever the Node matrix) and the
+  CodeQL `codeql / analyze` job, with no bypass. Both release jobs merge with `--auto`, never
+  `--admin`, so they wait for those checks.
 - Changelog is **consumer-facing-first**. In release-please a **visible section is a
   releasable one**, so the split is by whether a type can change what a consumer executes:
   - **Visible, and therefore releasing** — `feat`, `fix`, `perf`, `revert`, `deps`, and also

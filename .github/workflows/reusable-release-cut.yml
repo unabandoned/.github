@@ -26,7 +26,14 @@ jobs:
           pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --search 'label:"autorelease: pending" state:open' --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
             echo "Cutting monthly release: merging release PR #$pr"
-            gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash --admin
+            # --auto, not --admin: the PR merges once its required checks pass,
+            # so no release ships on red or unfinished CI. The retries cover a
+            # merge state GitHub is still working out just after a refresh.
+            for wait in 15 30 0; do
+              if gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash --auto; then exit 0; fi
+              sleep "$wait"
+            done
+            exit 1
           else
             echo "No pending release PR; nothing to cut this month."
           fi
