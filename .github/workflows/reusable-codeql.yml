@@ -33,9 +33,21 @@ jobs:
           # error handling) that CodeQL cannot parse, plus harness code that
           # runs bundles via vm.runInNewContext which trips false-positive
           # code-injection alerts. Neither is the security target for a library.
+          # Upstream's example, demo and benchmark folders are skipped for the
+          # same reason: consumers never load them, and their old bundled copies
+          # of jQuery plugins and toy servers bury findings in shipped code.
           config: |
             paths-ignore:
               - test
               - tests
+              - example
+              - examples
+              - sample
+              - samples
+              - demo
+              - demos
+              - bench
+              - benchmark
+              - benchmarks
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
