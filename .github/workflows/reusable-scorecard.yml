@@ -1,8 +1,10 @@
 name: reusable-scorecard
 
-# Shared OpenSSF Scorecard analysis. Results upload to the Security tab and to
-# the public Scorecard API (feeds the security:openssf-scorecard Renovate rule
-# in the shared preset). Callers trigger on a weekly schedule + push to default.
+# Shared OpenSSF Scorecard analysis. Results go to the public Scorecard API
+# (feeds the security:openssf-scorecard Renovate rule in the shared preset) and
+# to a run artifact, NOT to the Security tab: they score repository practice
+# (reviewers, fuzzing, badges), so about 1,100 of them across the org hid the
+# code scanning alerts that need a fix. Callers trigger on a weekly schedule + push to default.
 # Action refs use major-version tags; Renovate pins them to digests on first run.
 on:
   workflow_call:
@@ -15,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      security-events: write
       id-token: write
       contents: read
     steps:
@@ -28,7 +29,9 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
-      - name: Upload to code-scanning
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      - name: Keep the results with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          sarif_file: results.sarif
+          name: scorecard-results
+          path: results.sarif
+          retention-days: 90

@@ -179,7 +179,6 @@ on:
 jobs:
   scorecard:
     permissions:
-      security-events: write
       id-token: write
       contents: read
     uses: unabandoned/.github/.github/workflows/reusable-scorecard.yml@main
