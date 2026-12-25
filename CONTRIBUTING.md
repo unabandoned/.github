@@ -48,6 +48,11 @@ to compute the next version and changelog entry. Two rules follow:
 > **Repo setting.** Under **Settings → General → Pull Requests**, allow only **squash
 > merging** and set the default squash commit message to **"Pull request title and
 > description"** so description footers reach release-please.
+>
+> **Merge rule.** Every fork has an active ruleset, "Require passing tests and scans", on its
+> default branch. It requires the `ci / passed` and `codeql / analyze` checks and has no bypass
+> list, so nobody can merge past a missing or failing check. A PR whose branch still calls shared
+> workflows older than v1.3.18 has no `ci / passed` check: update the branch first.
 
 ## Adding a new fork
 
@@ -70,7 +75,11 @@ New forks follow the shared template so they inherit the whole pipeline:
    [central dashboard](https://unabandoned.github.io/recon/); CI validates it, and the
    dashboard reads it straight from the default branch, so keep it up to date **in the same PR**
    that changes what it describes.
-7. A human then enables the **Renovate GitHub App** and runs **`npm trust`** to configure the
+7. **Match the repo settings**: the squash settings and merge rule above, auto-merge, delete
+   branch on merge, Issues and Actions on, Dependabot alerts, secret scanning and push
+   protection. GitHub disables scheduled workflows on a new fork, so enable CodeQL and
+   Scorecard by hand.
+8. A human then enables the **Renovate GitHub App** and runs **`npm trust`** to configure the
    trusted publisher (both are 2FA-gated and can't be automated).
 
 See [`CLAUDE.md`](./CLAUDE.md) for the full model.
